@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart e-Passport & Immigration Service System</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['Inter', 'sans-serif'],
+          mono: ['JetBrains Mono', 'monospace'],
+        },
+        boxShadow: {
+          card: '0 1px 2px 0 rgba(16,24,24,0.04), 0 1px 3px 0 rgba(16,24,24,0.06)',
+          popover: '0 16px 32px -12px rgba(4,60,44,0.28), 0 4px 10px -4px rgba(4,60,44,0.10)',
+          soft: '0 1px 1px rgba(16,24,24,0.03), 0 6px 16px -8px rgba(16,24,24,0.10)',
+        }
+      }
+    }
+  }
+</script>
+<style>
+  :root{ --seal: #047857; }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'Inter', sans-serif; -webkit-font-smoothing: antialiased; }
+  .font-mono-num { font-family: 'JetBrains Mono', monospace; font-feature-settings: "tnum"; letter-spacing: 0.02em; }
+  .font-bn { font-family: 'Noto Sans Bengali', 'Inter', sans-serif; }
+
+  .doc-texture { background-image: radial-gradient(circle at 1px 1px, rgba(4,120,87,0.11) 1px, transparent 0); background-size: 18px 18px; }
+  .grid-texture {
+    background-image:
+      linear-gradient(to right, rgba(255,255,255,0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,0.045) 1px, transparent 1px);
+    background-size: 34px 34px;
+  }
+
+  .seal { display: inline-flex; align-items:center; justify-content:center; width: 108px; height: 108px; border-radius: 9999px; border: 3px solid var(--seal); color: var(--seal); position: relative; transform: rotate(-14deg) scale(0.4); opacity: 0; animation: stampIn 420ms cubic-bezier(.2,1.4,.4,1) forwards; }
+  .seal::before{ content:''; position:absolute; inset: 7px; border-radius: 9999px; border: 1px dashed var(--seal); opacity: .6; }
+  .seal-text{ font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 11.5px; letter-spacing: 0.06em; text-align: center; line-height: 1.25; text-transform: uppercase; }
+  @keyframes stampIn { 0% { transform: rotate(-14deg) scale(0.4); opacity: 0; } 60% { transform: rotate(-10deg) scale(1.08); opacity: 1; } 100% { transform: rotate(-10deg) scale(1); opacity: 1; } }
+
+  .step-line { transition: background-color 420ms ease; }
+  .step-dot { transition: all 300ms ease; }
+  .panel { display:none; }
+  .panel.active { display:block; animation: fadeSlide 320ms ease both; }
+  .view { display:none; }
+  .view.active { display:block; animation: fadeSlide 300ms ease both; }
+  @keyframes fadeSlide { from{opacity:0; transform: translateY(6px);} to {opacity:1; transform:translateY(0);} }
+  .mode-toggle-thumb { transition: transform 260ms cubic-bezier(.4,0,.2,1); }
+
+  ::-webkit-scrollbar { height: 8px; width: 8px; }
+  ::-webkit-scrollbar-thumb { background: rgba(120,120,120,.35); border-radius: 8px; }
+
+  .row-in { animation: rowIn 480ms ease both; }
+  @keyframes rowIn { from { opacity: 0; transform: translateY(-6px); background-color: rgba(16,185,129,0.12);} to { opacity:1; transform: translateY(0); } }
+  .datebtn[data-disabled="true"] { opacity: .35; pointer-events: none; }
+
+  .hover-lift { transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease; }
+  .hover-lift:hover { transform: translateY(-2px); }
+
+  .passport-card { animation: floatY 5.5s ease-in-out infinite; }
+  @keyframes floatY { 0%,100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-10px) rotate(-6deg); } }
+  .chip-pulse { animation: chipPulse 2.4s ease-in-out infinite; }
+  @keyframes chipPulse { 0%,100% { opacity: .35; r: 26; } 50% { opacity: 0; r: 40; } }
+  .float-badge { animation: floatBadge 4.5s ease-in-out infinite; }
+  @keyframes floatBadge { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+  .sheen { position: relative; overflow: hidden; }
+  .sheen::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 40%, rgba(255,255,255,.16) 50%, transparent 60%); transform: translateX(-120%); transition: transform 700ms ease; }
+  .sheen:hover::after { transform: translateX(120%); }
+
+  .chevron { transition: transform 220ms ease; }
+  .faq-item[data-open="true"] .chevron { transform: rotate(180deg); }
+  .faq-item[data-open="true"] .faq-body { display: block; }
+  .faq-body { display: none; }
+
+  .dropzone { transition: border-color 200ms ease, background-color 200ms ease; }
+  .dropzone:hover { border-color: #059669; background-color: rgba(5,150,105,0.04); }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+  }
+</style>
+</head>
+<body class="bg-neutral-50 text-neutral-900 transition-colors duration-300">
+
+<div class="h-[3px] w-full bg-gradient-to-r from-emerald-900 via-emerald-500 to-emerald-900"></div>
+
+<!-- ============ TOP HEADER / MODE TOGGLE ============ -->
+<header class="sticky top-0 z-50 bg-white/90 dark:bg-neutral-950/90 backdrop-blur border-b border-neutral-200 dark:border-neutral-800 transition-colors duration-300">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+    <button onclick="showView('home')" class="flex items-center gap-2.5 text-left">
+      <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-emerald-600 to-emerald-800 flex items-center justify-center shrink-0 shadow-soft">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="white" stroke-width="1.7">
+          <rect x="3" y="4" width="18" height="16" rx="2"/>
+          <path d="M12 4v16" stroke-width="1.2" opacity="0.6"/>
+          <rect x="5.4" y="7" width="4.6" height="5.4" rx="0.6" fill="white" fill-opacity="0.9" stroke="none"/>
+          <path d="M14.2 8h4M14.2 10.4h4M14.2 12.8h2.6" stroke-width="1.3"/>
+          <path d="M5.6 14.6h4" stroke-width="1.1" opacity="0.7"/>
+        </svg>
+      </div>
+      <div class="leading-tight">
+        <p class="text-sm font-bold tracking-tight dark:text-white">e-Passport &amp; Immigration</p>
+        <p class="text-[11px] text-neutral-500 dark:text-neutral-400 font-medium hidden sm:block">Government of the People's Republic of Bangladesh</p>
+      </div>
+    </button>
+
+    <button id="mode-toggle" onclick="switchMode()" class="relative flex items-center bg-neutral-100 dark:bg-neutral-800 rounded-full p-1 w-[220px] h-10 border border-neutral-200 dark:border-neutral-700">
+      <span id="mode-thumb" class="mode-toggle-thumb absolute top-1 left-1 h-8 w-[106px] rounded-full bg-gradient-to-br from-emerald-600 to-emerald-800 shadow-sm"></span>
+      <span class="relative z-10 w-1/2 text-center text-xs font-semibold text-white" id="label-citizen">Citizen Portal</span>
+      <span class="relative z-10 w-1/2 text-center text-xs font-semibold text-neutral-500 dark:text-neutral-400" id="label-admin">Admin / MIS</span>
+    </button>
+  </div>
+</header>
+
+<!-- ============================================================ -->
+<!-- ================== MODE 1: CITIZEN PORTAL =================== -->
+<!-- ============================================================ -->
+<main id="citizen-mode">
+
+<!-- ======================================================= -->
+<!-- HOME VIEW -->
+<!-- ======================================================= -->
+<div id="view-home" class="view active" data-view="home">
+
+  <!-- HERO -->
+  <section class="relative overflow-hidden bg-gradient-to-b from-emerald-50 to-neutral-50 doc-texture border-b border-neutral-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 sm:pt-20 pb-16 relative grid lg:grid-cols-2 gap-12 items-center">
+      <div>
+        <span class="inline-flex items-center gap-2 bg-white border border-emerald-200 text-emerald-800 text-xs font-semibold px-3 py-1 rounded-full shadow-card">
+          <svg width="14" height="10" viewBox="0 0 30 20" class="shrink-0"><rect width="30" height="20" rx="2" fill="#006a4e"/><circle cx="13" cy="10" r="6" fill="#f42a41"/></svg>
+          <span class="font-bn">গণপ্রজাতন্ত্রী বাংলাদেশ</span> · Official Government Portal
+        </span>
+        <h1 class="mt-5 text-4xl sm:text-6xl font-extrabold tracking-tight text-neutral-900 leading-[1.05]">
+          Every passport<br><span class="text-emerald-700">service, in one place.</span>
+        </h1>
+        <p class="mt-5 text-neutral-600 max-w-lg text-base sm:text-lg">
+          Apply for a new e-Passport, correct your details, report a lost passport, check status, or reach our helpline — all online.
+        </p>
+        <div class="mt-8 flex flex-wrap gap-3">
+          <button onclick="showView('apply')" class="sheen bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm px-5 py-3 rounded-xl shadow-popover transition-colors flex items-center gap-2">
+            <span class="text-left leading-tight">Start New Application<br><span class="font-bn text-[10px] font-medium text-emerald-100">নতুন আবেদন শুরু করুন</span></span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+          </button>
+          <button onclick="showView('apply', 'tracker-section')" class="bg-white hover:bg-neutral-50 text-neutral-800 font-semibold text-sm px-5 py-3 rounded-xl border border-neutral-300 transition-colors text-left leading-tight">
+            Track Application<br><span class="font-bn text-[10px] font-medium text-neutral-400">আবেদন ট্র্যাক করুন</span>
+          </button>
+        </div>
+        <div class="mt-12 grid grid-cols-3 gap-4 max-w-md">
+          <div><p class="text-2xl font-extrabold font-mono-num text-neutral-900">21 days</p><p class="text-xs text-neutral-500 mt-0.5">Avg. regular delivery</p></div>
+          <div><p class="text-2xl font-extrabold font-mono-num text-neutral-900">64</p><p class="text-xs text-neutral-500 mt-0.5">RPO / RO offices</p></div>
+          <div><p class="text-2xl font-extrabold font-mono-num text-neutral-900">24/7</p><p class="text-xs text-neutral-500 mt-0.5">Online services</p></div>
+        </div>
+      </div>
+
+      <div class="relative hidden lg:flex items-center justify-center h-[400px]">
+        <div class="absolute w-72 h-72 bg-emerald-300/30 rounded-full blur-3xl"></div>
+        <div class="float-badge absolute top-2 left-0 bg-white rounded-xl shadow-popover border border-neutral-100 px-4 py-3 z-20 flex items-center gap-2.5">
+          <div class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l4 4 10-10"/></svg>
+          </div>
+          <div><p class="text-xs font-bold text-neutral-800">NID Verified</p><p class="text-[10px] text-neutral-400">Ayesha Rahman</p></div>
+        </div>
+        <div class="float-badge absolute bottom-8 right-0 bg-white rounded-xl shadow-popover border border-neutral-100 px-4 py-3 z-20" style="animation-delay:1.2s">
+          <p class="text-[10px] font-semibold text-neutral-400">E-GATE STATUS</p>
+          <p class="text-xs font-bold text-emerald-700 mt-0.5">Chip Read · 0.4s</p>
+        </div>
+        <svg class="passport-card relative z-10 drop-shadow-2xl" width="250" height="326" viewBox="0 0 260 340" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="6" y="6" width="248" height="328" rx="18" fill="#065f46"/>
+          <rect x="6" y="6" width="248" height="328" rx="18" fill="url(#heroGradient)" fill-opacity="0.5"/>
+          <rect x="6.5" y="6.5" width="247" height="327" rx="17.5" stroke="#a7f3d0" stroke-opacity="0.25"/>
+          <circle cx="130" cy="120" r="46" stroke="#d4af37" stroke-width="2" fill="none" opacity="0.85"/>
+          <path d="M130,77 L132.06,81.17 L136.66,81.84 L133.33,85.08 L134.11,89.66 L130,87.5 L125.89,89.66 L126.67,85.08 L123.34,81.84 L127.94,81.17 Z" fill="#d4af37" opacity="0.9"/>
+          <g fill="#d4af37" opacity="0.85">
+            <path d="M130,124 C126,112 126,102 130,96 C134,102 134,112 130,124 Z"/>
+            <path d="M130,124 C126,112 126,102 130,96 C134,102 134,112 130,124 Z" transform="rotate(72 130 124)"/>
+            <path d="M130,124 C126,112 126,102 130,96 C134,102 134,112 130,124 Z" transform="rotate(144 130 124)"/>
+            <path d="M130,124 C126,112 126,102 130,96 C134,102 134,112 130,124 Z" transform="rotate(216 130 124)"/>
+            <path d="M130,124 C126,112 126,102 130,96 C134,102 134,112 130,124 Z" transform="rotate(288 130 124)"/>
+          </g>
+          <circle cx="130" cy="124" r="4.5" fill="#022c1f"/>
+          <path d="M98,128c-4-9-3-20 3-28" stroke="#d4af37" stroke-width="1.6" fill="none" opacity="0.75" stroke-linecap="round"/>
+          <path d="M162,128c4-9 3-20-3-28" stroke="#d4af37" stroke-width="1.6" fill="none" opacity="0.75" stroke-linecap="round"/>
+          <circle class="chip-pulse" cx="130" cy="120" r="26" stroke="#34d399" stroke-width="2" fill="none"/>
+          <text x="130" y="190" text-anchor="middle" fill="#ecfdf5" font-family="Noto Sans Bengali, sans-serif" font-size="11" font-weight="600" letter-spacing="0.3">গণপ্রজাতন্ত্রী বাংলাদেশ</text>
+          <text x="130" y="206" text-anchor="middle" fill="#ecfdf5" font-family="Inter, sans-serif" font-size="11" font-weight="700" letter-spacing="3">BANGLADESH</text>
+          <text x="130" y="220" text-anchor="middle" fill="#a7f3d0" font-family="Inter, sans-serif" font-size="8.5" font-weight="600" letter-spacing="1.8">ELECTRONIC PASSPORT</text>
+          <g opacity="0.8">
+            <rect x="34" y="252" width="14" height="14" fill="#facc15"/>
+            <rect x="50" y="252" width="14" height="14" fill="#facc15" opacity="0.6"/>
+            <rect x="66" y="252" width="14" height="14" fill="#facc15"/>
+            <rect x="82" y="252" width="14" height="14" fill="#facc15" opacity="0.4"/>
+          </g>
+          <text x="130" y="300" text-anchor="middle" fill="#6ee7b7" font-family="JetBrains Mono, monospace" font-size="10" letter-spacing="2" opacity="0.85">P&lt;BGDRAHMAN&lt;&lt;AYESHA&lt;&lt;&lt;&lt;&lt;&lt;</text>
+          <defs>
+            <linearGradient id="heroGradient" x1="6" y1="6" x2="254" y2="334" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#10b981"/><stop offset="1" stop-color="#022c1f"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+    </div>
+
+    <!-- emergency hotline strip -->
+    <div class="bg-neutral-900 text-white">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 text-xs sm:text-sm">
+          <svg width="15" height="15" class="text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.68 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.32 1.85.55 2.81.68A2 2 0 0 1 22 16.92Z"/></svg>
+          <span class="font-semibold">Lost your passport? <span class="font-bn font-normal text-neutral-400">(পাসপোর্ট হারিয়েছেন?)</span></span>
+          <span class="text-neutral-400 hidden sm:inline">Call the 24/7 emergency helpline:</span>
+          <span class="font-mono-num font-bold text-emerald-400">+880&nbsp;9606-777888</span>
+        </div>
+        <button onclick="showView('lost')" class="text-xs font-semibold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg transition-colors">Report Now →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PASSPORT GALLERY -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+    <div class="mb-9 text-center">
+      <p class="text-xs font-bold text-emerald-700 uppercase tracking-wider">Inside the Booklet</p>
+      <h2 class="text-2xl sm:text-3xl font-bold text-neutral-900 mt-1">Built for security, made for you</h2>
+    </div>
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-5">
+
+      <!-- Card 1: Cover -->
+      <div class="hover-lift bg-white border border-neutral-200 rounded-2xl p-5 shadow-card text-center">
+        <svg class="mx-auto" width="120" height="156" viewBox="0 0 200 260" xmlns="http://www.w3.org/2000/svg">
+          <rect x="4" y="4" width="192" height="252" rx="14" fill="#065f46"/>
+          <rect x="4" y="4" width="192" height="252" rx="14" fill="url(#g1)" fill-opacity="0.55"/>
+          <rect x="4.5" y="4.5" width="191" height="251" rx="13.5" stroke="#a7f3d0" stroke-opacity="0.25"/>
+          <g transform="translate(100,92) scale(0.74)">
+            <circle cx="0" cy="0" r="46" stroke="#d4af37" stroke-width="2" fill="none" opacity="0.85"/>
+            <path d="M0,-43 L2.06,-38.83 L6.66,-38.16 L3.33,-34.92 L4.11,-30.34 L0,-32.5 L-4.11,-30.34 L-3.33,-34.92 L-6.66,-38.16 L-2.06,-38.83 Z" fill="#d4af37" opacity="0.9"/>
+            <g fill="#d4af37" opacity="0.85">
+              <path d="M0,4 C-4,-8 -4,-18 0,-24 C4,-18 4,-8 0,4 Z"/>
+              <path d="M0,4 C-4,-8 -4,-18 0,-24 C4,-18 4,-8 0,4 Z" transform="rotate(72)"/>
+              <path d="M0,4 C-4,-8 -4,-18 0,-24 C4,-18 4,-8 0,4 Z" transform="rotate(144)"/>
+              <path d="M0,4 C-4,-8 -4,-18 0,-24 C4,-18 4,-8 0,4 Z" transform="rotate(216)"/>
+              <path d="M0,4 C-4,-8 -4,-18 0,-24 C4,-18 4,-8 0,4 Z" transform="rotate(288)"/>
+            </g>
+            <circle cx="0" cy="4" r="4.5" fill="#022c1f"/>
+            <path d="M-32,8c-4-9-3-20 3-28" stroke="#d4af37" stroke-width="1.6" fill="none" opacity="0.75" stroke-linecap="round"/>
+            <path d="M32,8c4-9 3-20-3-28" stroke="#d4af37" stroke-width="1.6" fill="none" opacity="0.75" stroke-linecap="round"/>
+          </g>
+          <text x="100" y="151" text-anchor="middle" fill="#ecfdf5" font-family="Noto Sans Bengali, sans-serif" font-size="7.5" font-weight="600">গণপ্রজাতন্ত্রী বাংলাদেশ</text>
+          <text x="100" y="163" text-anchor="middle" fill="#ecfdf5" font-family="Inter, sans-serif" font-size="8.5" font-weight="700" letter-spacing="2">BANGLADESH</text>
+          <text x="100" y="175" text-anchor="middle" fill="#a7f3d0" font-family="Inter, sans-serif" font-size="6" font-weight="600" letter-spacing="1.2">ELECTRONIC PASSPORT</text>
+          <g opacity="0.8">
+            <rect x="80" y="196" width="10" height="10" fill="#facc15"/>
+            <rect x="92" y="196" width="10" height="10" fill="#facc15" opacity="0.6"/>
+            <rect x="104" y="196" width="10" height="10" fill="#facc15"/>
+          </g>
+          <defs><linearGradient id="g1" x1="4" y1="4" x2="196" y2="256" gradientUnits="userSpaceOnUse"><stop stop-color="#10b981"/><stop offset="1" stop-color="#022c1f"/></linearGradient></defs>
+        </svg>
+        <p class="text-xs font-bold text-neutral-800 mt-4">Tamper-Proof Cover</p>
+        <p class="text-[11px] text-neutral-500 mt-1">Polycarbonate laminate construction</p>
+      </div>
+
+      <!-- Card 2: Data page -->
+      <div class="hover-lift bg-white border border-neutral-200 rounded-2xl p-5 shadow-card text-center">
+        <svg class="mx-auto" width="120" height="156" viewBox="0 0 200 260" xmlns="http://www.w3.org/2000/svg">
+          <rect x="4" y="4" width="192" height="252" rx="14" fill="#fbfaf5" stroke="#e7e2d3"/>
+          <rect x="4" y="4" width="192" height="30" rx="10" fill="#065f46"/>
+          <text x="100" y="16" text-anchor="middle" fill="#ecfdf5" font-family="Noto Sans Bengali, sans-serif" font-size="7.5" font-weight="600">গণপ্রজাতন্ত্রী বাংলাদেশ</text>
+          <text x="100" y="27" text-anchor="middle" fill="#a7f3d0" font-family="Inter, sans-serif" font-size="5.5" font-weight="700" letter-spacing="1">PEOPLE'S REPUBLIC OF BANGLADESH</text>
+          <text x="100" y="130" text-anchor="middle" fill="#065f46" font-family="Noto Sans Bengali, sans-serif" font-size="34" font-weight="700" opacity="0.06" transform="rotate(-18 100 130)">বাংলাদেশ</text>
+          <rect x="18" y="42" width="52" height="64" rx="3" fill="#e5e0d0" stroke="#c9c2a8"/>
+          <circle cx="44" cy="64" r="12" fill="#b9c9c0"/>
+          <path d="M28 100c2-12 10-18 16-18s14 6 16 18" fill="#b9c9c0"/>
+          <g fill="#a3a3a3">
+            <rect x="80" y="46" width="96" height="5" rx="2"/>
+            <rect x="80" y="58" width="80" height="5" rx="2"/>
+            <rect x="80" y="70" width="88" height="5" rx="2"/>
+            <rect x="80" y="82" width="64" height="5" rx="2"/>
+            <rect x="80" y="94" width="72" height="5" rx="2"/>
+          </g>
+          <rect x="18" y="118" width="164" height="1" fill="#d8d2bd"/>
+          <g fill="#065f46" opacity="0.85">
+            <rect x="18" y="132" width="164" height="6" rx="1"/>
+            <rect x="18" y="142" width="164" height="6" rx="1"/>
+          </g>
+          <circle cx="150" cy="82" r="12" stroke="#d4af37" stroke-width="1.3" fill="none" opacity="0.6"/>
+        </svg>
+        <p class="text-xs font-bold text-neutral-800 mt-4">Biometric Data Page</p>
+        <p class="text-[11px] text-neutral-500 mt-1">Photo, MRZ &amp; embedded chip</p>
+      </div>
+
+      <!-- Card 3: Visa stamps page -->
+      <div class="hover-lift bg-white border border-neutral-200 rounded-2xl p-5 shadow-card text-center">
+        <svg class="mx-auto" width="120" height="156" viewBox="0 0 200 260" xmlns="http://www.w3.org/2000/svg">
+          <rect x="4" y="4" width="192" height="252" rx="14" fill="#fbfaf5" stroke="#e7e2d3"/>
+          <g stroke="#e7e2d3" stroke-width="1">
+            <line x1="4" y1="40" x2="196" y2="40"/><line x1="4" y1="76" x2="196" y2="76"/>
+            <line x1="4" y1="112" x2="196" y2="112"/><line x1="4" y1="148" x2="196" y2="148"/>
+            <line x1="4" y1="184" x2="196" y2="184"/><line x1="4" y1="220" x2="196" y2="220"/>
+          </g>
+          <g transform="rotate(-12 60 70)"><circle cx="60" cy="70" r="30" stroke="#047857" stroke-width="2.2" fill="none"/><circle cx="60" cy="70" r="23" stroke="#047857" stroke-width="1" fill="none"/><text x="60" y="65" text-anchor="middle" fill="#047857" font-family="JetBrains Mono, monospace" font-size="6.5" font-weight="700">ENTRY</text><text x="60" y="74" text-anchor="middle" fill="#047857" font-family="Noto Sans Bengali, sans-serif" font-size="6" font-weight="600">ঢাকা</text><text x="60" y="82" text-anchor="middle" fill="#047857" font-family="JetBrains Mono, monospace" font-size="5">DHAKA</text></g>
+          <g transform="rotate(9 140 110)"><rect x="112" y="92" width="56" height="34" rx="2" stroke="#1d4ed8" stroke-width="2" fill="none" stroke-dasharray="3 2"/><text x="140" y="106" text-anchor="middle" fill="#1d4ed8" font-family="JetBrains Mono, monospace" font-size="7" font-weight="700">VISA</text><text x="140" y="116" text-anchor="middle" fill="#1d4ed8" font-family="JetBrains Mono, monospace" font-size="6">SCHENGEN</text></g>
+          <g transform="rotate(-6 75 180)"><circle cx="75" cy="180" r="26" stroke="#b91c1c" stroke-width="2" fill="none"/><text x="75" y="177" text-anchor="middle" fill="#b91c1c" font-family="JetBrains Mono, monospace" font-size="6.5" font-weight="700">EXIT</text><text x="75" y="187" text-anchor="middle" fill="#b91c1c" font-family="JetBrains Mono, monospace" font-size="5.5">HSIA T1</text></g>
+        </svg>
+        <p class="text-xs font-bold text-neutral-800 mt-4">Visa &amp; Immigration Pages</p>
+        <p class="text-[11px] text-neutral-500 mt-1">Space for entry, exit &amp; visa stamps</p>
+      </div>
+
+      <!-- Card 4: Chip macro -->
+      <div class="hover-lift bg-white border border-neutral-200 rounded-2xl p-5 shadow-card text-center">
+        <svg class="mx-auto" width="120" height="156" viewBox="0 0 200 260" xmlns="http://www.w3.org/2000/svg">
+          <rect x="4" y="4" width="192" height="252" rx="14" fill="#0b1f19"/>
+          <circle cx="100" cy="120" r="72" stroke="#d4af37" stroke-width="1.2" fill="none" stroke-dasharray="4 4" opacity="0.55"/>
+          <rect x="66" y="86" width="68" height="68" rx="7" fill="#caa646"/>
+          <rect x="66" y="86" width="68" height="68" rx="7" fill="url(#g2)"/>
+          <g stroke="#0b1f19" stroke-width="2">
+            <line x1="80" y1="86" x2="80" y2="154"/><line x1="94" y1="86" x2="94" y2="154"/>
+            <line x1="106" y1="86" x2="106" y2="154"/><line x1="120" y1="86" x2="120" y2="154"/>
+            <line x1="66" y1="104" x2="134" y2="104"/><line x1="66" y1="136" x2="134" y2="136"/>
+          </g>
+          <path d="M134 120h28M6 120h28M100 86V58M100 154v28" stroke="#d4af37" stroke-width="1.4" opacity="0.5"/>
+          <text x="100" y="200" text-anchor="middle" fill="#6ee7b7" font-family="JetBrains Mono, monospace" font-size="8" letter-spacing="1.5">RFID · ISO 14443</text>
+          <defs><linearGradient id="g2" x1="66" y1="86" x2="134" y2="154" gradientUnits="userSpaceOnUse"><stop stop-color="#e9c976"/><stop offset="1" stop-color="#a8842f"/></linearGradient></defs>
+        </svg>
+        <p class="text-xs font-bold text-neutral-800 mt-4">Embedded Smart Chip</p>
+        <p class="text-[11px] text-neutral-500 mt-1">Encrypted biometric &amp; identity data</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- SERVICE GRID -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 bg-neutral-50">
+    <div class="mb-8 text-center">
+      <p class="text-xs font-bold text-emerald-700 uppercase tracking-wider">What do you need help with?</p>
+      <h2 class="text-2xl sm:text-3xl font-bold text-neutral-900 mt-1">Choose a service to continue</h2>
+    </div>
+
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+
+      <button onclick="showView('apply')" class="hover-lift text-left bg-white border border-neutral-200 rounded-2xl p-6 shadow-card">
+        <div class="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 3 6v6c0 5 4 8.5 9 10 5-1.5 9-5 9-10V6l-9-4Z"/><path d="M9 12l2 2 4-4"/></svg>
+        </div>
+        <h3 class="font-bold text-neutral-900 mt-4">New Passport Application</h3>
+        <p class="font-bn text-xs text-emerald-700/80 mt-0.5">নতুন পাসপোর্ট আবেদন</p>
+        <p class="text-sm text-neutral-500 mt-1.5">Apply for a new e-Passport: verify NID, choose delivery, book an appointment and pay online.</p>
+        <span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 mt-4">Start application <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12h14M13 5l7 7-7 7"/></svg></span>
+      </button>
+
+      <button onclick="showView('correction')" class="hover-lift text-left bg-white border border-neutral-200 rounded-2xl p-6 shadow-card">
+        <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        </div>
+        <h3 class="font-bold text-neutral-900 mt-4">Passport Correction</h3>
+        <p class="font-bn text-xs text-amber-700/80 mt-0.5">পাসপোর্ট সংশোধন</p>
+        <p class="text-sm text-neutral-500 mt-1.5">Fix a name, date of birth, address or photograph error on an existing passport.</p>
+        <span class="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 mt-4">Request correction <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12h14M13 5l7 7-7 7"/></svg></span>
+      </button>
+
+      <button onclick="showView('lost')" class="hover-lift text-left bg-white border border-neutral-200 rounded-2xl p-6 shadow-card">
+        <div class="w-11 h-11 rounded-xl bg-red-100 text-red-700 flex items-center justify-center">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.7 3.86a2 2 0 0 0-3.4 0Z"/></svg>
+        </div>
+        <h3 class="font-bold text-neutral-900 mt-4">Report Lost / Stolen Passport</h3>
+        <p class="font-bn text-xs text-red-700/80 mt-0.5">হারানো বা চুরি হওয়া পাসপোর্ট রিপোর্ট</p>
+        <p class="text-sm text-neutral-500 mt-1.5">File an official loss report and start the reissue process quickly and safely.</p>
+        <span class="inline-flex items-center gap-1 text-xs font-semibold text-red-700 mt-4">Report now <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12h14M13 5l7 7-7 7"/></svg></span>
+      </button>
+
+      <button onclick="showView('apply', 'tracker-section')" class="hover-lift text-left bg-white border border-neutral-200 rounded-2xl p-6 shadow-card">
+        <div class="w-11 h-11 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        </div>
+        <h3 class="font-bold text-neutral-900 mt-4">Track Application Status</h3>
+        <p class="font-bn text-xs text-blue-700/80 mt-0.5">আবেদনের অবস্থা যাচাই করুন</p>
+        <p class="text-sm text-neutral-500 mt-1.5">Check real-time status of your application from submission to e-Gate readiness.</p>
+        <span class="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 mt-4">Track now <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12h14M13 5l7 7-7 7"/></svg></span>
+      </button>
+
+      <button onclick="showView('helpline','fees-anchor')" class="hover-lift text-left bg-white border border-neutral-200 rounded-2xl p-6 shadow-card">
+        <div class="w-11 h-11 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        </div>
+        <h3 class="font-bold text-neutral-900 mt-4">Fees &amp; Processing Info</h3>
+        <p class="font-bn text-xs text-purple-700/80 mt-0.5">ফি ও প্রক্রিয়াকরণ তথ্য</p>
+        <p class="text-sm text-neutral-500 mt-1.5">See official fees for regular, express and super express delivery options.</p>
+        <span class="inline-flex items-center gap-1 text-xs font-semibold text-purple-700 mt-4">View fees <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12h14M13 5l7 7-7 7"/></svg></span>
+      </button>
+
+      <button onclick="showView('helpline')" class="hover-lift text-left bg-white border border-neutral-200 rounded-2xl p-6 shadow-card">
+        <div class="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.68 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.32 1.85.55 2.81.68A2 2 0 0 1 22 16.92Z"/></svg>
+        </div>
+        <h3 class="font-bold text-neutral-900 mt-4">Help Line &amp; Support</h3>
+        <p class="font-bn text-xs text-emerald-700/80 mt-0.5">হেল্পলাইন ও সহায়তা</p>
+        <p class="text-sm text-neutral-500 mt-1.5">Call, chat, or browse FAQs — plus contact details for every RPO office.</p>
+        <span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 mt-4">Get help <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12h14M13 5l7 7-7 7"/></svg></span>
+      </button>
+
+    </div>
+  </section>
+
+  <!-- NOTICES -->
+  <section class="bg-neutral-100 border-y border-neutral-200 py-14">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-3 gap-5">
+      <div class="lg:col-span-2 bg-white border border-neutral-200 rounded-2xl p-6 shadow-card">
+        <p class="text-xs font-bold text-emerald-700 uppercase tracking-wider mb-3">Latest Notices</p>
+        <ul class="divide-y divide-neutral-100 text-sm">
+          <li class="py-3 flex items-center justify-between gap-4"><span class="text-neutral-700">Super Express delivery temporarily unavailable at Rajshahi RPO due to high volume.</span><span class="text-xs text-neutral-400 font-mono-num shrink-0">10 Aug</span></li>
+          <li class="py-3 flex items-center justify-between gap-4"><span class="text-neutral-700">New online correction service now live for address &amp; photo updates.</span><span class="text-xs text-neutral-400 font-mono-num shrink-0">04 Aug</span></li>
+          <li class="py-3 flex items-center justify-between gap-4"><span class="text-neutral-700">e-Gate expansion completed at Hazrat Shahjalal International Airport — 6 gates now active.</span><span class="text-xs text-neutral-400 font-mono-num shrink-0">29 Jul</span></li>
+        </ul>
+      </div>
+      <div class="bg-neutral-900 text-white rounded-2xl p-6 shadow-card flex flex-col justify-between">
+        <div>
+          <p class="text-xs font-bold text-emerald-400 uppercase tracking-wider mb-2">Need it urgently?</p>
+          <p class="text-sm text-neutral-300">Super Express delivers your e-Passport in as little as 2 working days.</p>
+        </div>
+        <button onclick="showView('apply')" class="sheen mt-5 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition-colors self-start">Apply Now →</button>
+      </div>
+    </div>
+  </section>
+
+  <footer class="py-8 text-center text-xs text-neutral-400">Prototype interface · Department of Immigration &amp; Passports · Not affiliated with an official government deployment</footer>
+</div>
+
+
+<!-- ======================================================= -->
+<!-- APPLY VIEW (application flow + tracker) -->
+<!-- ======================================================= -->
+<div id="view-apply" class="view" data-view="apply">
+
+  <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+    <button onclick="showView('home')" class="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-500 hover:text-emerald-700 transition-colors">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      Back to Home
+    </button>
+  </div>
+
+  <!-- APPLICATION FLOW -->
+  <section id="apply-section" class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 pt-6">
+    <div class="mb-8">
+      <p class="text-xs font-bold text-emerald-700 uppercase tracking-wider">New Application</p>
+      <h2 class="text-2xl font-bold text-neutral-900 mt-1">e-Passport Application Flow</h2>
+    </div>
+
+    <div class="bg-white border border-neutral-200 rounded-2xl shadow-soft overflow-hidden">
+      <div class="px-6 sm:px-8 pt-7 pb-5 border-b border-neutral-100 bg-gradient-to-b from-neutral-50/70 to-transparent">
+        <div class="flex items-center w-full" id="stepper-track">
+          <div class="flex flex-col items-center flex-1" data-stepper="1">
+            <div class="step-dot w-9 h-9 rounded-full bg-emerald-700 text-white flex items-center justify-center text-xs font-bold shadow-soft">1</div>
+            <p class="text-[11px] font-bold text-emerald-800 mt-1.5 text-center">NID Verify</p>
+          </div>
+          <div class="step-line h-0.5 flex-1 bg-neutral-200 -mt-5" data-connector="1"></div>
+          <div class="flex flex-col items-center flex-1" data-stepper="2">
+            <div class="step-dot w-9 h-9 rounded-full bg-neutral-200 text-neutral-500 flex items-center justify-center text-xs font-bold">2</div>
+            <p class="text-[11px] font-semibold text-neutral-400 mt-1.5 text-center">Delivery</p>
+          </div>
+          <div class="step-line h-0.5 flex-1 bg-neutral-200 -mt-5" data-connector="2"></div>
+          <div class="flex flex-col items-center flex-1" data-stepper="3">
+            <div class="step-dot w-9 h-9 rounded-full bg-neutral-200 text-neutral-500 flex items-center justify-center text-xs font-bold">3</div>
+            <p class="text-[11px] font-semibold text-neutral-400 mt-1.5 text-center">Appointment</p>
+          </div>
+          <div class="step-line h-0.5 flex-1 bg-neutral-200 -mt-5" data-connector="3"></div>
+          <div class="flex flex-col items-center flex-1" data-stepper="4">
+            <div class="step-dot w-9 h-9 rounded-full bg-neutral-200 text-neutral-500 flex items-center justify-center text-xs font-bold">4</div>
+            <p class="text-[11px] font-semibold text-neutral-400 mt-1.5 text-center">Payment</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-6 sm:px-8 py-8">
+
+        <!-- STEP 1: NID FETCHER -->
+        <div class="panel active" data-panel="1">
+          <h3 class="font-bold text-neutral-900 flex items-center gap-2">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="text-emerald-700"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 13h4M6 16h6M15 9h3M15 13h3"/><circle cx="9" cy="9" r="1.6"/></svg>
+            Verify your National ID
+          </h3>
+          <p class="text-sm text-neutral-500 mt-1 mb-6">We fetch your registered details directly from the Election Commission database.</p>
+
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label class="text-xs font-semibold text-neutral-600">NID Number</label>
+              <input id="nid-input" type="text" maxlength="17" value="19923456789012345" placeholder="e.g. 19923456789012345"
+                class="mt-1.5 w-full font-mono-num text-sm border border-neutral-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 transition-shadow">
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-neutral-600">Date of Birth</label>
+              <input id="dob-input" type="date" value="1992-04-15"
+                class="mt-1.5 w-full text-sm border border-neutral-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 transition-shadow">
+            </div>
+          </div>
+
+          <button onclick="verifyNID()" id="verify-btn" class="sheen mt-5 bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition-colors flex items-center gap-2 shadow-soft">
+            <svg id="verify-spinner" class="hidden animate-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="10" opacity="0.25"/><path d="M12 2a10 10 0 0 1 10 10"/></svg>
+            Verify NID
+          </button>
+
+          <div id="nid-result" class="hidden mt-7 border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white rounded-xl p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row gap-6 items-start sm:items-center justify-between">
+              <div class="grid grid-cols-2 gap-x-6 gap-y-3 text-sm flex-1">
+                <div class="col-span-2 sm:col-span-1"><p class="text-[11px] font-semibold text-neutral-500 uppercase tracking-wide">Full Name</p><p class="font-semibold text-neutral-900 mt-0.5">Ayesha Rahman</p></div>
+                <div><p class="text-[11px] font-semibold text-neutral-500 uppercase tracking-wide">Date of Birth</p><p class="font-semibold text-neutral-900 mt-0.5 font-mono-num" id="result-dob">15 Apr 1992</p></div>
+                <div class="col-span-2"><p class="text-[11px] font-semibold text-neutral-500 uppercase tracking-wide">Present Address</p><p class="font-semibold text-neutral-900 mt-0.5">House 42, Road 7, Dhanmondi, Dhaka-1209</p></div>
+                <div><p class="text-[11px] font-semibold text-neutral-500 uppercase tracking-wide">Father's Name</p><p class="font-semibold text-neutral-900 mt-0.5">Md. Kamal Rahman</p></div>
+                <div><p class="text-[11px] font-semibold text-neutral-500 uppercase tracking-wide">Blood Group</p><p class="font-semibold text-neutral-900 mt-0.5">B+</p></div>
+              </div>
+              <div class="seal shrink-0 mx-auto"><span class="seal-text">Verified<br>Identity</span></div>
+            </div>
+          </div>
+
+          <div class="mt-8 flex justify-end">
+            <button onclick="goToStep(2)" id="step1-next" disabled class="bg-neutral-200 text-neutral-400 text-sm font-semibold px-5 py-2.5 rounded-lg cursor-not-allowed transition-colors">Continue →</button>
+          </div>
+        </div>
+
+        <!-- STEP 2: DELIVERY SELECTOR -->
+        <div class="panel" data-panel="2">
+          <h3 class="font-bold text-neutral-900">Choose delivery speed</h3>
+          <p class="text-sm text-neutral-500 mt-1 mb-6">Applies to a 5-year, 48-page e-Passport.</p>
+
+          <div class="grid sm:grid-cols-3 gap-3" id="delivery-options">
+            <label class="delivery-card hover-lift cursor-pointer border-2 border-emerald-600 bg-gradient-to-br from-emerald-50 to-white rounded-xl p-4 relative shadow-soft">
+              <input type="radio" name="delivery" value="5750" data-label="Regular" data-days="21 working days" class="absolute top-4 right-4 accent-emerald-700" checked onchange="updateSummary()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="text-emerald-700"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              <p class="text-xs font-bold text-emerald-800 uppercase tracking-wide mt-2.5">Regular</p>
+              <p class="text-xl font-extrabold text-neutral-900 mt-1.5 font-mono-num">৳5,750</p>
+              <p class="text-xs text-neutral-500 mt-1">21 working days</p>
+            </label>
+            <label class="delivery-card hover-lift cursor-pointer border-2 border-neutral-200 rounded-xl p-4 relative hover:border-neutral-300">
+              <input type="radio" name="delivery" value="8050" data-label="Express" data-days="10 working days" class="absolute top-4 right-4 accent-emerald-700" onchange="updateSummary()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="text-neutral-400"><path d="M13 2 3 14h7l-1 8 11-14h-7l1-6Z"/></svg>
+              <p class="text-xs font-bold text-neutral-500 uppercase tracking-wide mt-2.5">Express</p>
+              <p class="text-xl font-extrabold text-neutral-900 mt-1.5 font-mono-num">৳8,050</p>
+              <p class="text-xs text-neutral-500 mt-1">10 working days</p>
+            </label>
+            <label class="delivery-card hover-lift cursor-pointer border-2 border-neutral-200 rounded-xl p-4 relative hover:border-neutral-300">
+              <input type="radio" name="delivery" value="10350" data-label="Super Express" data-days="2 working days" class="absolute top-4 right-4 accent-emerald-700" onchange="updateSummary()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="text-neutral-400"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09Z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2Z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>
+              <p class="text-xs font-bold text-neutral-500 uppercase tracking-wide mt-2.5">Super Express</p>
+              <p class="text-xl font-extrabold text-neutral-900 mt-1.5 font-mono-num">৳10,350</p>
+              <p class="text-xs text-neutral-500 mt-1">2 working days</p>
+            </label>
+          </div>
+
+          <div class="mt-6 bg-neutral-50 border border-neutral-200 rounded-xl p-5 flex items-center justify-between">
+            <div>
+              <p class="text-xs font-semibold text-neutral-500">Selected package</p>
+              <p class="font-bold text-neutral-900" id="summary-label">Regular — 21 working days</p>
+            </div>
+            <p class="text-2xl font-extrabold text-emerald-700 font-mono-num" id="summary-price">৳5,750</p>
+          </div>
+
+          <div class="mt-8 flex justify-between">
+            <button onclick="goToStep(1)" class="text-neutral-600 hover:text-neutral-900 text-sm font-semibold px-5 py-2.5 rounded-lg transition-colors">← Back</button>
+            <button onclick="goToStep(3)" class="sheen bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition-colors shadow-soft">Continue →</button>
+          </div>
+        </div>
+
+        <!-- STEP 3: APPOINTMENT BOOKING -->
+        <div class="panel" data-panel="3">
+          <h3 class="font-bold text-neutral-900">Book your biometric appointment</h3>
+          <p class="text-sm text-neutral-500 mt-1 mb-6">Select a Regional Passport Office and an available slot.</p>
+
+          <label class="text-xs font-semibold text-neutral-600">Regional Passport Office (RPO)</label>
+          <select id="rpo-select" class="mt-1.5 w-full text-sm border border-neutral-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 bg-white">
+            <option>Dhaka (Agargaon) RPO</option>
+            <option>Dhaka (Jatrabari) RPO</option>
+            <option>Chattogram RPO</option>
+            <option>Sylhet RPO</option>
+            <option>Rajshahi RPO</option>
+            <option>Khulna RPO</option>
+            <option>Barishal RPO</option>
+            <option>Rangpur RPO</option>
+            <option>Mymensingh RPO</option>
+          </select>
+
+          <p class="text-xs font-semibold text-neutral-600 mt-6 mb-2">Select a date</p>
+          <div id="date-grid" class="grid grid-cols-4 sm:grid-cols-7 gap-2"></div>
+
+          <div class="mt-5">
+            <label class="text-xs font-semibold text-neutral-600">Preferred time slot</label>
+            <select id="time-select" class="mt-1.5 w-full sm:w-64 text-sm border border-neutral-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 bg-white">
+              <option>09:00 AM – 11:00 AM</option>
+              <option>11:00 AM – 01:00 PM</option>
+              <option>02:00 PM – 04:00 PM</option>
+            </select>
+          </div>
+
+          <div id="appointment-summary" class="hidden mt-6 bg-emerald-50/60 border border-emerald-200 rounded-xl p-4 text-sm">
+            <p class="font-semibold text-emerald-900">Appointment selected: <span id="appointment-text" class="font-mono-num"></span></p>
+          </div>
+
+          <div class="mt-8 flex justify-between">
+            <button onclick="goToStep(2)" class="text-neutral-600 hover:text-neutral-900 text-sm font-semibold px-5 py-2.5 rounded-lg transition-colors">← Back</button>
+            <button onclick="goToStep(4)" id="step3-next" class="sheen bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition-colors shadow-soft">Continue →</button>
+          </div>
+        </div>
+
+        <!-- STEP 4: PAYMENT -->
+        <div class="panel" data-panel="4">
+          <div id="payment-form">
+            <h3 class="font-bold text-neutral-900">Complete payment</h3>
+            <p class="text-sm text-neutral-500 mt-1 mb-6">Choose a payment method to finalize your application.</p>
+
+            <div class="grid grid-cols-3 gap-3" id="pay-tabs">
+              <button onclick="selectPayMethod('bkash')" data-pay="bkash" class="pay-tab hover-lift border-2 border-pink-600 bg-pink-50 rounded-xl py-3 flex flex-col items-center gap-1">
+                <span class="w-8 h-8 rounded-full bg-pink-600 text-white flex items-center justify-center text-xs font-bold">b</span>
+                <span class="text-xs font-bold text-pink-700">bKash</span>
+              </button>
+              <button onclick="selectPayMethod('nagad')" data-pay="nagad" class="pay-tab hover-lift border-2 border-neutral-200 rounded-xl py-3 flex flex-col items-center gap-1 hover:border-neutral-300">
+                <span class="w-8 h-8 rounded-full bg-orange-500 text-white flex items-center justify-center text-xs font-bold">N</span>
+                <span class="text-xs font-bold text-neutral-500">Nagad</span>
+              </button>
+              <button onclick="selectPayMethod('echalan')" data-pay="echalan" class="pay-tab hover-lift border-2 border-neutral-200 rounded-xl py-3 flex flex-col items-center gap-1 hover:border-neutral-300">
+                <span class="w-8 h-8 rounded-full bg-emerald-700 text-white flex items-center justify-center text-xs font-bold">e</span>
+                <span class="text-xs font-bold text-neutral-500">e-Chalan</span>
+              </button>
+            </div>
+
+            <div class="mt-6 border border-neutral-200 rounded-xl p-5">
+              <div id="pay-fields-bkash">
+                <label class="text-xs font-semibold text-neutral-600">bKash Account Number</label>
+                <input type="text" value="017XXXXXX45" class="mt-1.5 w-full font-mono-num text-sm border border-neutral-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-pink-500">
+                <label class="text-xs font-semibold text-neutral-600 mt-4 block">PIN</label>
+                <input type="password" value="1234" class="mt-1.5 w-full text-sm border border-neutral-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-pink-500">
+              </div>
+              <div id="pay-fields-nagad" class="hidden">
+                <label class="text-xs font-semibold text-neutral-600">Nagad Account Number</label>
+                <input type="text" value="018XXXXXX21" class="mt-1.5 w-full font-mono-num text-sm border border-neutral-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-orange-500">
+                <label class="text-xs font-semibold text-neutral-600 mt-4 block">PIN</label>
+                <input type="password" value="4321" class="mt-1.5 w-full text-sm border border-neutral-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-orange-500">
+              </div>
+              <div id="pay-fields-echalan" class="hidden">
+                <label class="text-xs font-semibold text-neutral-600">Bank</label>
+                <select class="mt-1.5 w-full text-sm border border-neutral-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white">
+                  <option>Sonali Bank PLC</option>
+                  <option>Dutch-Bangla Bank</option>
+                  <option>BRAC Bank</option>
+                </select>
+                <label class="text-xs font-semibold text-neutral-600 mt-4 block">Account Number</label>
+                <input type="text" value="2201XXXXXX0044" class="mt-1.5 w-full font-mono-num text-sm border border-neutral-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-600">
+              </div>
+
+              <div class="mt-5 pt-4 border-t border-neutral-100 flex items-center justify-between">
+                <span class="text-sm text-neutral-500">Amount payable</span>
+                <span class="text-lg font-extrabold text-neutral-900 font-mono-num" id="pay-amount">৳5,750</span>
+              </div>
+            </div>
+
+            <button onclick="completePayment()" id="pay-btn" class="sheen mt-6 w-full bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold px-5 py-3 rounded-lg transition-colors flex items-center justify-center gap-2 shadow-soft">
+              <svg id="pay-spinner" class="hidden animate-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="10" opacity="0.25"/><path d="M12 2a10 10 0 0 1 10 10"/></svg>
+              Complete Payment
+            </button>
+
+            <div class="mt-4 flex justify-start">
+              <button onclick="goToStep(3)" class="text-neutral-600 hover:text-neutral-900 text-sm font-semibold px-1 py-2 transition-colors">← Back</button>
+            </div>
+          </div>
+
+          <div id="payment-success" class="hidden text-center py-4">
+            <div class="seal mx-auto"><span class="seal-text">Payment<br>Confirmed</span></div>
+            <h3 class="text-xl font-bold text-neutral-900 mt-6">Application submitted successfully</h3>
+            <p class="text-sm text-neutral-500 mt-2">Your tracking ID has been generated. Keep it safe for status checks.</p>
+            <p class="mt-4 inline-block font-mono-num text-lg font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-2" id="tracking-id-display">BD-EP-2026-0417293</p>
+            <div>
+              <button onclick="scrollToTracker()" class="mt-6 bg-neutral-900 hover:bg-neutral-800 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition-colors">View in Application Tracker →</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- APPLICATION TRACKER -->
+  <section id="tracker-section" class="bg-neutral-100 border-y border-neutral-200 py-16">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+      <p class="text-xs font-bold text-emerald-700 uppercase tracking-wider">Existing Applicants</p>
+      <h2 class="text-2xl font-bold text-neutral-900 mt-1 mb-6">Application Tracker</h2>
+
+      <div class="bg-white border border-neutral-200 rounded-2xl shadow-soft p-6 sm:p-8">
+        <div class="flex flex-col sm:flex-row gap-3">
+          <input id="tracker-input" type="text" value="BD-EP-2026-0417293" class="flex-1 font-mono-num text-sm border border-neutral-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600">
+          <button onclick="trackApplication()" class="sheen bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold px-6 py-2.5 rounded-lg transition-colors shrink-0 shadow-soft">Track</button>
+        </div>
+
+        <div id="tracker-result" class="mt-9">
+          <div class="flex items-center justify-between mb-2">
+            <div>
+              <p class="text-sm font-semibold text-neutral-900">Ayesha Rahman</p>
+              <p class="text-xs text-neutral-500">Applied 11 Jul 2026 · Dhaka (Agargaon) RPO</p>
+            </div>
+            <span class="text-xs font-bold bg-amber-100 text-amber-800 px-3 py-1 rounded-full">In Progress</span>
+          </div>
+
+          <div class="mt-8 grid grid-cols-5 gap-0">
+            <div class="flex flex-col items-center relative">
+              <div class="w-full h-1 absolute top-4 left-1/2 bg-emerald-600 step-line"></div>
+              <div class="step-dot relative z-10 w-8 h-8 rounded-full bg-emerald-700 text-white flex items-center justify-center shadow-soft">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l4 4 10-10"/></svg>
+              </div>
+              <p class="text-[11px] font-semibold text-neutral-700 mt-2 text-center">Submission</p>
+            </div>
+            <div class="flex flex-col items-center relative">
+              <div class="w-full h-1 absolute top-4 -left-1/2 bg-emerald-600 step-line"></div>
+              <div class="w-full h-1 absolute top-4 left-1/2 bg-emerald-600 step-line"></div>
+              <div class="step-dot relative z-10 w-8 h-8 rounded-full bg-emerald-700 text-white flex items-center justify-center shadow-soft">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l4 4 10-10"/></svg>
+              </div>
+              <p class="text-[11px] font-semibold text-neutral-700 mt-2 text-center">Document Verification</p>
+            </div>
+            <div class="flex flex-col items-center relative">
+              <div class="w-full h-1 absolute top-4 -left-1/2 bg-emerald-600 step-line"></div>
+              <div class="w-full h-1 absolute top-4 left-1/2 bg-emerald-600 step-line"></div>
+              <div class="step-dot relative z-10 w-8 h-8 rounded-full bg-emerald-700 text-white flex items-center justify-center shadow-soft">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l4 4 10-10"/></svg>
+              </div>
+              <p class="text-[11px] font-semibold text-neutral-700 mt-2 text-center">Police Clearance</p>
+            </div>
+            <div class="flex flex-col items-center relative">
+              <div class="w-full h-1 absolute top-4 -left-1/2 bg-emerald-600 step-line"></div>
+              <div class="w-full h-1 absolute top-4 left-1/2 bg-neutral-300 step-line"></div>
+              <div class="step-dot relative z-10 w-8 h-8 rounded-full bg-amber-500 text-white flex items-center justify-center ring-4 ring-amber-100">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              </div>
+              <p class="text-[11px] font-bold text-amber-700 mt-2 text-center">Printing &amp; QA</p>
+            </div>
+            <div class="flex flex-col items-center relative">
+              <div class="w-full h-1 absolute top-4 -left-1/2 bg-neutral-300 step-line"></div>
+              <div class="step-dot relative z-10 w-8 h-8 rounded-full bg-neutral-200 text-neutral-400 flex items-center justify-center">5</div>
+              <p class="text-[11px] font-semibold text-neutral-400 mt-2 text-center">E-Gate Ready</p>
+            </div>
+          </div>
+
+          <div class="mt-8 bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-900 flex gap-2.5">
+            <svg width="16" height="16" class="shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 8v5M12 16h.01"/></svg>
+            <p>Your passport booklet is currently in <strong>printing &amp; quality assurance</strong> at Dhaka Central Printing Facility. Estimated e-Gate readiness: <strong>3 working days</strong>.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="py-8 text-center text-xs text-neutral-400">Prototype interface · Department of Immigration &amp; Passports · Not affiliated with an official government deployment</footer>
+</div>
+
+
+<!-- ======================================================= -->
+<!-- CORRECTION VIEW -->
+<!-- ======================================================= -->
+<div id="view-correction" class="view" data-view="correction">
+  <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+    <button onclick="showView('home')" class="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-500 hover:text-emerald-700 transition-colors">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      Back to Home
+    </button>
+  </div>
+
+  <section class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <p class="text-xs font-bold text-amber-700 uppercase tracking-wider">Existing Passport Holders</p>
+    <h2 class="text-2xl sm:text-3xl font-bold text-neutral-900 mt-1">Passport Correction / Data Amendment</h2>
+    <p class="text-sm text-neutral-500 mt-2 max-w-xl">Use this service to correct a printed error in your name, date of birth, address or photograph.</p>
+
+    <div id="correction-form" class="mt-8 bg-white border border-neutral-200 rounded-2xl shadow-soft p-6 sm:p-8">
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label class="text-xs font-semibold text-neutral-600">Existing Passport Number</label>
+          <input id="corr-passport" type="text" value="BN0824671" class="mt-1.5 w-full font-mono-num text-sm border border-neutral-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500">
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-neutral-600">NID Number</label>
+          <input id="corr-nid" type="text" value="19923456789012345" class="mt-1.5 w-full font-mono-num text-sm border border-neutral-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500">
+        </div>
+      </div>
+
+      <button onclick="fetchCorrectionRecord()" id="corr-fetch-btn" class="mt-5 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition-colors flex items-center gap-2">
+        <svg id="corr-spinner" class="hidden animate-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="10" opacity="0.25"/><path d="M12 2a10 10 0 0 1 10 10"/></svg>
+        Fetch Existing Record
+      </button>
+
+      <div id="corr-record" class="hidden mt-6 border border-amber-200 bg-amber-50/60 rounded-xl p-5 text-sm grid grid-cols-2 gap-4">
+        <div><p class="text-[11px] font-semibold text-neutral-500 uppercase tracking-wide">Name on Record</p><p class="font-semibold text-neutral-900 mt-0.5">Ayesha Rahman</p></div>
+        <div><p class="text-[11px] font-semibold text-neutral-500 uppercase tracking-wide">Date of Birth</p><p class="font-semibold text-neutral-900 mt-0.5 font-mono-num">15 Apr 1992</p></div>
+        <div class="col-span-2"><p class="text-[11px] font-semibold text-neutral-500 uppercase tracking-wide">Issue Date / Expiry</p><p class="font-semibold text-neutral-900 mt-0.5 font-mono-num">02 Mar 2021 → 01 Mar 2026</p></div>
+      </div>
+
+      <div id="corr-fields" class="hidden">
+        <div class="mt-7">
+          <label class="text-xs font-semibold text-neutral-600">What needs to be corrected?</label>
+          <select class="mt-1.5 w-full text-sm border border-neutral-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white">
+            <option>Name Spelling</option>
+            <option>Date of Birth</option>
+            <option>Present / Permanent Address</option>
+            <option>Photograph</option>
+            <option>Father's / Mother's Name</option>
+            <option>Other</option>
+          </select>
+        </div>
+
+        <div class="grid sm:grid-cols-2 gap-4 mt-4">
+          <div>
+            <label class="text-xs font-semibold text-neutral-600">Current Information (as printed)</label>
+            <input type="text" placeholder="e.g. Ayesha Rehman" class="mt-1.5 w-full text-sm border border-neutral-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-500">
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-neutral-600">Corrected Information (requested)</label>
+            <input type="text" placeholder="e.g. Ayesha Rahman" class="mt-1.5 w-full text-sm border border-neutral-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-500">
+          </div>
+        </div>
+
+        <div class="mt-6">
+          <label class="text-xs font-semibold text-neutral-600 mb-2 block">Supporting Documents</label>
+          <div onclick="attachCorrectionDocs()" class="dropzone cursor-pointer border-2 border-dashed border-neutral-300 rounded-xl py-8 text-center">
+            <svg class="mx-auto text-neutral-400" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M6 10l6-6 6 6"/><path d="M4 20h16"/></svg>
+            <p class="text-sm font-semibold text-neutral-600 mt-2">Click to attach NID copy, affidavit or supporting proof</p>
+            <p class="text-xs text-neutral-400 mt-1">PDF, JPG up to 5MB each</p>
+          </div>
+          <div id="corr-doc-list" class="mt-3 space-y-2"></div>
+        </div>
+
+        <button onclick="submitCorrection()" class="sheen mt-7 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-5 py-3 rounded-lg transition-colors w-full sm:w-auto">
+          Submit Correction Request
+        </button>
+      </div>
+    </div>
+
+    <div id="corr-success" class="hidden mt-8 bg-white border border-neutral-200 rounded-2xl shadow-soft p-8 text-center">
+      <div class="seal mx-auto" style="--seal:#b45309; border-color:#b45309; color:#b45309;"><span class="seal-text">Request<br>Submitted</span></div>
+      <h3 class="text-xl font-bold text-neutral-900 mt-6">Correction request received</h3>
+      <p class="text-sm text-neutral-500 mt-2">A caseworker will review your documents. Typical processing time is 15 working days.</p>
+      <p class="mt-4 inline-block font-mono-num text-lg font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-4 py-2" id="corr-ref-id">BD-COR-2026-583920</p>
+      <div><button onclick="showView('home')" class="mt-6 bg-neutral-900 hover:bg-neutral-800 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition-colors">Back to Home</button></div>
+    </div>
+  </section>
+</div>
+
+
+<!-- ======================================================= -->
+<!-- LOST / STOLEN VIEW -->
+<!-- ======================================================= -->
+<div id="view-lost" class="view" data-view="lost">
+  <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+    <button onclick="showView('home')" class="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-500 hover:text-emerald-700 transition-colors">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      Back to Home
+    </button>
+  </div>
+
+  <section class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <p class="text-xs font-bold text-red-700 uppercase tracking-wider">Urgent Service</p>
+    <h2 class="text-2xl sm:text-3xl font-bold text-neutral-900 mt-1">Report a Lost or Stolen Passport</h2>
+
+    <div class="mt-5 bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-900 flex gap-2.5">
+      <svg width="16" height="16" class="shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 9v4M12 17h.01M10.3 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.7 3.86a2 2 0 0 0-3.4 0Z"/></svg>
+      <p>If your passport was lost or stolen <strong>abroad</strong>, contact the nearest Bangladesh Mission immediately, then file this report. For emergencies at home, call <strong class="font-mono-num">+880 9606-777888</strong> (24/7).</p>
+    </div>
+
+    <div id="lost-form" class="mt-6 bg-white border border-neutral-200 rounded-2xl shadow-soft p-6 sm:p-8">
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label class="text-xs font-semibold text-neutral-600">Lost Passport Number</label>
+          <input type="text" value="BN0824671" class="mt-1.5 w-full font-mono-num text-sm border border-neutral-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500">
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-neutral-600">Date of Loss</label>
+          <input type="date" class="mt-1.5 w-full text-sm border border-neutral-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500">
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-neutral-600">Place of Loss</label>
+          <input type="text" placeholder="e.g. Gulistan Bus Terminal, Dhaka" class="mt-1.5 w-full text-sm border border-neutral-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500">
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-neutral-600">GD / Police Case Number</label>
+          <input type="text" placeholder="e.g. GD-1182/26" class="mt-1.5 w-full font-mono-num text-sm border border-neutral-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="text-xs font-semibold text-neutral-600">Police Station Where GD Was Filed</label>
+          <select class="mt-1.5 w-full text-sm border border-neutral-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-red-500 bg-white">
+            <option>Dhanmondi Thana, Dhaka</option>
+            <option>Kotwali Thana, Chattogram</option>
+            <option>Kotwali Thana, Sylhet</option>
+            <option>Boalia Thana, Rajshahi</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="text-xs font-semibold text-neutral-600">Circumstances of Loss</label>
+          <textarea rows="3" placeholder="Briefly describe how the passport was lost or stolen..." class="mt-1.5 w-full text-sm border border-neutral-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-red-500"></textarea>
+        </div>
+      </div>
+
+      <label class="mt-5 flex items-start gap-2.5 text-xs text-neutral-600">
+        <input type="checkbox" checked class="mt-0.5 accent-red-600">
+        I confirm that the information provided above is true and accurate to the best of my knowledge.
+      </label>
+
+      <button onclick="submitLostReport()" class="sheen mt-6 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-5 py-3 rounded-lg transition-colors w-full sm:w-auto">
+        Submit Loss Report
+      </button>
+    </div>
+
+    <div id="lost-success" class="hidden mt-8 bg-white border border-neutral-200 rounded-2xl shadow-soft p-8 text-center">
+      <div class="seal mx-auto" style="--seal:#b91c1c; border-color:#b91c1c; color:#b91c1c;"><span class="seal-text">Loss Report<br>Registered</span></div>
+      <h3 class="text-xl font-bold text-neutral-900 mt-6">Your report has been filed</h3>
+      <p class="text-sm text-neutral-500 mt-2 max-w-md mx-auto">Your old passport has now been flagged as invalid in the national database. Visit your nearest RPO within 15 days with the original GD copy to apply for reissue.</p>
+      <p class="mt-4 inline-block font-mono-num text-lg font-bold text-red-700 bg-red-50 border border-red-200 rounded-lg px-4 py-2" id="lost-ref-id">BD-LOS-2026-771204</p>
+      <div class="flex flex-wrap gap-3 justify-center mt-6">
+        <button onclick="showView('apply')" class="bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition-colors">Apply for Reissue →</button>
+        <button onclick="showView('home')" class="bg-neutral-900 hover:bg-neutral-800 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition-colors">Back to Home</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+
+<!-- ======================================================= -->
+<!-- HELPLINE VIEW -->
+<!-- ======================================================= -->
+<div id="view-helpline" class="view" data-view="helpline">
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+    <button onclick="showView('home')" class="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-500 hover:text-emerald-700 transition-colors">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      Back to Home
+    </button>
+  </div>
+
+  <section class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <p class="text-xs font-bold text-emerald-700 uppercase tracking-wider">Support</p>
+    <h2 class="text-2xl sm:text-3xl font-bold text-neutral-900 mt-1">Help Line &amp; Support</h2>
+
+    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-7">
+      <div class="bg-white border border-neutral-200 rounded-2xl p-5 shadow-card">
+        <div class="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.68 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.32 1.85.55 2.81.68A2 2 0 0 1 22 16.92Z"/></svg></div>
+        <p class="text-xs font-semibold text-neutral-500 mt-3">National Call Center</p>
+        <p class="font-mono-num font-bold text-neutral-900 mt-0.5">16106</p>
+        <p class="text-xs text-neutral-400 mt-1">Daily, 8:00 AM – 8:00 PM</p>
+      </div>
+      <div class="bg-white border border-neutral-200 rounded-2xl p-5 shadow-card">
+        <div class="w-9 h-9 rounded-lg bg-red-100 text-red-700 flex items-center justify-center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 9v4M12 17h.01M10.3 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.7 3.86a2 2 0 0 0-3.4 0Z"/></svg></div>
+        <p class="text-xs font-semibold text-neutral-500 mt-3">Emergency Lost Passport Line</p>
+        <p class="font-mono-num font-bold text-neutral-900 mt-0.5">+880 9606-777888</p>
+        <p class="text-xs text-neutral-400 mt-1">24 / 7</p>
+      </div>
+      <div class="bg-white border border-neutral-200 rounded-2xl p-5 shadow-card">
+        <div class="w-9 h-9 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div>
+        <p class="text-xs font-semibold text-neutral-500 mt-3">Email Support</p>
+        <p class="font-mono-num font-bold text-neutral-900 mt-0.5 text-sm break-all">support@epassport.gov.bd</p>
+        <p class="text-xs text-neutral-400 mt-1">Response within 48 hrs</p>
+      </div>
+      <div class="bg-white border border-neutral-200 rounded-2xl p-5 shadow-card">
+        <div class="w-9 h-9 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg></div>
+        <p class="text-xs font-semibold text-neutral-500 mt-3">Live Chat</p>
+        <button onclick="toggleChat()" class="text-emerald-700 font-bold text-sm mt-0.5 hover:underline">Start a conversation →</button>
+        <p class="text-xs text-neutral-400 mt-1">Avg. reply time 2 min</p>
+      </div>
+    </div>
+
+    <!-- FEES -->
+    <div id="fees-anchor" class="mt-12">
+      <h3 class="font-bold text-neutral-900 text-lg">Fees &amp; Processing Time</h3>
+      <div class="mt-4 grid sm:grid-cols-3 gap-3">
+        <div class="bg-white border border-neutral-200 rounded-xl p-4"><p class="text-xs font-bold text-neutral-500 uppercase">Regular</p><p class="text-xl font-extrabold font-mono-num mt-1">৳5,750</p><p class="text-xs text-neutral-400 mt-0.5">21 working days</p></div>
+        <div class="bg-white border border-neutral-200 rounded-xl p-4"><p class="text-xs font-bold text-neutral-500 uppercase">Express</p><p class="text-xl font-extrabold font-mono-num mt-1">৳8,050</p><p class="text-xs text-neutral-400 mt-0.5">10 working days</p></div>
+        <div class="bg-white border border-neutral-200 rounded-xl p-4"><p class="text-xs font-bold text-neutral-500 uppercase">Super Express</p><p class="text-xl font-extrabold font-mono-num mt-1">৳10,350</p><p class="text-xs text-neutral-400 mt-0.5">2 working days</p></div>
+      </div>
+    </div>
+
+    <!-- FAQ -->
+    <div class="mt-12">
+      <h3 class="font-bold text-neutral-900 text-lg mb-4">Frequently Asked Questions</h3>
+      <div class="space-y-2.5" id="faq-list">
+        <div class="faq-item bg-white border border-neutral-200 rounded-xl" data-open="false">
+          <button onclick="toggleFaq(this)" class="w-full flex items-center justify-between px-5 py-4 text-left">
+            <span class="text-sm font-semibold text-neutral-900">How long does a regular e-Passport take to process?</span>
+            <svg class="chevron shrink-0 text-neutral-400" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="faq-body px-5 pb-4 text-sm text-neutral-500">Regular delivery typically takes 21 working days from the date of your biometric appointment, subject to police verification turnaround.</div>
+        </div>
+        <div class="faq-item bg-white border border-neutral-200 rounded-xl" data-open="false">
+          <button onclick="toggleFaq(this)" class="w-full flex items-center justify-between px-5 py-4 text-left">
+            <span class="text-sm font-semibold text-neutral-900">Can I change my RPO after booking an appointment?</span>
+            <svg class="chevron shrink-0 text-neutral-400" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="faq-body px-5 pb-4 text-sm text-neutral-500">Yes — reschedule from your Application Tracker up to 48 hours before your slot, subject to availability at the new office.</div>
+        </div>
+        <div class="faq-item bg-white border border-neutral-200 rounded-xl" data-open="false">
+          <button onclick="toggleFaq(this)" class="w-full flex items-center justify-between px-5 py-4 text-left">
+            <span class="text-sm font-semibold text-neutral-900">What documents do I need for a lost passport report?</span>
+            <svg class="chevron shrink-0 text-neutral-400" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="faq-body px-5 pb-4 text-sm text-neutral-500">You'll need a General Diary (GD) filed at the nearest police station, your NID, and (if available) a photocopy of the lost passport's data page.</div>
+        </div>
+        <div class="faq-item bg-white border border-neutral-200 rounded-xl" data-open="false">
+          <button onclick="toggleFaq(this)" class="w-full flex items-center justify-between px-5 py-4 text-left">
+            <span class="text-sm font-semibold text-neutral-900">Is online payment secure?</span>
+            <svg class="chevron shrink-0 text-neutral-400" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="faq-body px-5 pb-4 text-sm text-neutral-500">Yes. All payments are processed through licensed gateways (bKash, Nagad, e-Chalan) with bank-grade encryption; no card or PIN data is stored on our servers.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RPO DIRECTORY -->
+    <div class="mt-12 mb-6">
+      <h3 class="font-bold text-neutral-900 text-lg mb-4">Regional Passport Office Directory</h3>
+      <div class="bg-white border border-neutral-200 rounded-2xl overflow-hidden shadow-card">
+        <table class="w-full text-sm">
+          <thead><tr class="text-left text-xs text-neutral-500 border-b border-neutral-100"><th class="px-5 py-3 font-semibold">Office</th><th class="px-4 py-3 font-semibold">Phone</th><th class="px-4 py-3 font-semibold hidden sm:table-cell">Hours</th></tr></thead>
+          <tbody class="divide-y divide-neutral-100">
+            <tr><td class="px-5 py-3 font-semibold">Dhaka (Agargaon) RPO</td><td class="px-4 py-3 font-mono-num text-neutral-500">02-5501-2233</td><td class="px-4 py-3 text-neutral-400 hidden sm:table-cell">Sun–Thu, 9AM–5PM</td></tr>
+            <tr><td class="px-5 py-3 font-semibold">Chattogram RPO</td><td class="px-4 py-3 font-mono-num text-neutral-500">031-261-4477</td><td class="px-4 py-3 text-neutral-400 hidden sm:table-cell">Sun–Thu, 9AM–5PM</td></tr>
+            <tr><td class="px-5 py-3 font-semibold">Sylhet RPO</td><td class="px-4 py-3 font-mono-num text-neutral-500">0821-728-190</td><td class="px-4 py-3 text-neutral-400 hidden sm:table-cell">Sun–Thu, 9AM–5PM</td></tr>
+            <tr><td class="px-5 py-3 font-semibold">Rajshahi RPO</td><td class="px-4 py-3 font-mono-num text-neutral-500">0721-772-341</td><td class="px-4 py-3 text-neutral-400 hidden sm:table-cell">Sun–Thu, 9AM–5PM</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Chat widget -->
+  <div id="chat-widget" class="hidden fixed bottom-5 right-5 w-80 bg-white border border-neutral-200 rounded-2xl shadow-popover z-50 overflow-hidden">
+    <div class="bg-emerald-700 text-white px-4 py-3 flex items-center justify-between">
+      <p class="text-sm font-bold">Live Support</p>
+      <button onclick="toggleChat()" class="text-white/80 hover:text-white"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="p-4 space-y-3 text-sm max-h-72 overflow-y-auto">
+      <div class="bg-neutral-100 rounded-xl rounded-tl-sm px-3 py-2 max-w-[85%] text-neutral-700">Hello! I'm the e-Passport support assistant. How can I help you today?</div>
+      <div class="bg-emerald-50 rounded-xl rounded-tr-sm px-3 py-2 max-w-[85%] text-emerald-900 ml-auto">My application is delayed at printing &amp; QA.</div>
+      <div class="bg-neutral-100 rounded-xl rounded-tl-sm px-3 py-2 max-w-[85%] text-neutral-700">That stage usually takes 3–5 working days. You can check live status anytime from the Application Tracker.</div>
+    </div>
+    <div class="border-t border-neutral-100 p-3 flex gap-2">
+      <input type="text" placeholder="Type a message…" class="flex-1 text-sm border border-neutral-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-600">
+      <button class="bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg px-3 transition-colors"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4Z"/></svg></button>
+    </div>
+  </div>
+</div>
+
+</main>
+
+
+<!-- ============================================================ -->
+<!-- ================ MODE 2: ADMIN / MIS DASHBOARD ================ -->
+<!-- ============================================================ -->
+<main id="admin-mode" class="hidden bg-neutral-950 min-h-screen text-neutral-100 grid-texture relative">
+  <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-emerald-700/20 blur-[100px] rounded-full pointer-events-none"></div>
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 relative">
+
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+      <div>
+        <p class="text-xs font-bold text-emerald-500 uppercase tracking-wider">MIS / Decision Support System</p>
+        <h1 class="text-2xl sm:text-3xl font-extrabold mt-1">National Operations Dashboard</h1>
+      </div>
+      <div class="flex items-center gap-2 text-xs text-neutral-400 bg-neutral-900/80 backdrop-blur border border-neutral-800 rounded-lg px-3 py-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        Live · Updated just now
+      </div>
+    </div>
+
+    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      <div class="hover-lift bg-neutral-900/80 backdrop-blur border border-neutral-800 rounded-2xl p-5">
+        <div class="flex items-start justify-between">
+          <div><p class="text-xs font-semibold text-neutral-400">Total Applications (YTD)</p><p class="text-3xl font-extrabold mt-2 font-mono-num">128,412</p></div>
+          <div class="w-9 h-9 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center shrink-0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 19h16M6 4h6l2 2h6v13H6V4Z"/></svg></div>
+        </div>
+        <svg class="mt-3" width="100%" height="28" viewBox="0 0 140 28" preserveAspectRatio="none"><polyline points="0,22 20,18 40,20 60,12 80,14 100,6 120,9 140,3" fill="none" stroke="#34d399" stroke-width="2"/></svg>
+        <p class="text-xs text-emerald-500 font-semibold mt-1 flex items-center gap-1"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 14l6-6 4 4 6-8"/></svg>+8.2% vs last month</p>
+      </div>
+      <div class="hover-lift bg-neutral-900/80 backdrop-blur border border-neutral-800 rounded-2xl p-5">
+        <div class="flex items-start justify-between">
+          <div><p class="text-xs font-semibold text-neutral-400">Pending Police Checks</p><p class="text-3xl font-extrabold mt-2 font-mono-num">6,904</p></div>
+          <div class="w-9 h-9 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center shrink-0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+        </div>
+        <svg class="mt-3" width="100%" height="28" viewBox="0 0 140 28" preserveAspectRatio="none"><polyline points="0,10 20,12 40,8 60,16 80,14 100,20 120,18 140,24" fill="none" stroke="#fbbf24" stroke-width="2"/></svg>
+        <p class="text-xs text-amber-400 font-semibold mt-1 flex items-center gap-1"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 8l6 6 4-4 6 8"/></svg>+3.4% backlog growth</p>
+      </div>
+      <div class="hover-lift bg-neutral-900/80 backdrop-blur border border-neutral-800 rounded-2xl p-5">
+        <div class="flex items-start justify-between">
+          <div><p class="text-xs font-semibold text-neutral-400">Passports Printed (Today)</p><p class="text-3xl font-extrabold mt-2 font-mono-num">3,217</p></div>
+          <div class="w-9 h-9 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center shrink-0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="9" width="16" height="8" rx="1"/><path d="M6 9V5h12v4M8 17v3h8v-3"/></svg></div>
+        </div>
+        <svg class="mt-3" width="100%" height="28" viewBox="0 0 140 28" preserveAspectRatio="none"><polyline points="0,16 20,14 40,18 60,10 80,12 100,8 120,10 140,6" fill="none" stroke="#34d399" stroke-width="2"/></svg>
+        <p class="text-xs text-emerald-500 font-semibold mt-1">On target</p>
+      </div>
+      <div class="hover-lift bg-neutral-900/80 backdrop-blur border border-neutral-800 rounded-2xl p-5">
+        <div class="flex items-start justify-between">
+          <div><p class="text-xs font-semibold text-neutral-400">E-Gate Throughput (HSIA)</p><p class="text-3xl font-extrabold mt-2 font-mono-num">742<span class="text-sm font-semibold text-neutral-500">/hr</span></p></div>
+          <div class="w-9 h-9 rounded-lg bg-neutral-500/10 text-neutral-300 flex items-center justify-center shrink-0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></svg></div>
+        </div>
+        <svg class="mt-3" width="100%" height="28" viewBox="0 0 140 28" preserveAspectRatio="none"><polyline points="0,14 20,15 40,13 60,15 80,12 100,14 120,13 140,15" fill="none" stroke="#a3a3a3" stroke-width="2"/></svg>
+        <p class="text-xs text-neutral-400 font-semibold mt-1">4 of 6 gates active</p>
+      </div>
+    </div>
+
+    <div class="bg-neutral-900/80 backdrop-blur border border-neutral-800 rounded-2xl mb-8 overflow-hidden">
+      <div class="px-5 sm:px-6 py-4 border-b border-neutral-800 flex items-center gap-2">
+        <svg width="16" height="16" class="text-red-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 9v4M12 17h.01M10.3 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.7 3.86a2 2 0 0 0-3.4 0Z"/></svg>
+        <h2 class="font-bold text-sm">Bottleneck Alerts — Processing Delays by Office</h2>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead><tr class="text-left text-xs text-neutral-500 border-b border-neutral-800"><th class="px-5 sm:px-6 py-3 font-semibold">Office</th><th class="px-4 py-3 font-semibold">Region</th><th class="px-4 py-3 font-semibold">Pending</th><th class="px-4 py-3 font-semibold">Avg. Delay</th><th class="px-4 py-3 font-semibold">Status</th></tr></thead>
+          <tbody>
+            <tr class="border-b border-neutral-800/60 bg-red-500/5 hover:bg-red-500/10 transition-colors"><td class="px-5 sm:px-6 py-3.5 font-semibold border-l-2 border-red-500">Dhaka (Agargaon) RPO</td><td class="px-4 py-3.5 text-neutral-400">Dhaka</td><td class="px-4 py-3.5 font-mono-num">4,120</td><td class="px-4 py-3.5 font-mono-num text-red-400">+9.4 days</td><td class="px-4 py-3.5"><span class="text-xs font-bold bg-red-500/15 text-red-400 px-2.5 py-1 rounded-full">Critical</span></td></tr>
+            <tr class="border-b border-neutral-800/60 bg-amber-500/5 hover:bg-amber-500/10 transition-colors"><td class="px-5 sm:px-6 py-3.5 font-semibold border-l-2 border-amber-500">Chattogram RPO</td><td class="px-4 py-3.5 text-neutral-400">Chattogram</td><td class="px-4 py-3.5 font-mono-num">1,880</td><td class="px-4 py-3.5 font-mono-num text-amber-400">+4.1 days</td><td class="px-4 py-3.5"><span class="text-xs font-bold bg-amber-500/15 text-amber-400 px-2.5 py-1 rounded-full">Warning</span></td></tr>
+            <tr class="border-b border-neutral-800/60 hover:bg-neutral-800/30 transition-colors"><td class="px-5 sm:px-6 py-3.5 font-semibold border-l-2 border-transparent">Sylhet RPO</td><td class="px-4 py-3.5 text-neutral-400">Sylhet</td><td class="px-4 py-3.5 font-mono-num">642</td><td class="px-4 py-3.5 font-mono-num text-neutral-300">+0.8 days</td><td class="px-4 py-3.5"><span class="text-xs font-bold bg-emerald-500/15 text-emerald-400 px-2.5 py-1 rounded-full">Normal</span></td></tr>
+            <tr class="bg-amber-500/5 hover:bg-amber-500/10 transition-colors"><td class="px-5 sm:px-6 py-3.5 font-semibold border-l-2 border-amber-500">Rajshahi RPO</td><td class="px-4 py-3.5 text-neutral-400">Rajshahi</td><td class="px-4 py-3.5 font-mono-num">1,204</td><td class="px-4 py-3.5 font-mono-num text-amber-400">+3.6 days</td><td class="px-4 py-3.5"><span class="text-xs font-bold bg-amber-500/15 text-amber-400 px-2.5 py-1 rounded-full">Warning</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid lg:grid-cols-2 gap-6 mb-8">
+      <div class="bg-neutral-900/80 backdrop-blur border border-neutral-800 rounded-2xl overflow-hidden">
+        <div class="px-5 sm:px-6 py-4 border-b border-neutral-800 flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center shrink-0"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2 3 6v6c0 5 4 8.5 9 10 5-1.5 9-5 9-10V6l-9-4Z"/></svg></div>
+          <div><h2 class="font-bold text-sm">Electronic Police Clearance Queue</h2><p class="text-xs text-neutral-500 mt-0.5">Digitally sign off on background verification</p></div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm" id="police-table">
+            <thead><tr class="text-left text-xs text-neutral-500 border-b border-neutral-800"><th class="px-5 sm:px-6 py-3 font-semibold">Applicant</th><th class="px-4 py-3 font-semibold">App. ID</th><th class="px-4 py-3 font-semibold">District</th><th class="px-4 py-3 font-semibold">Status</th><th class="px-4 py-3 font-semibold text-right"></th></tr></thead>
+            <tbody>
+              <tr class="border-b border-neutral-800/60 hover:bg-neutral-800/30 transition-colors" data-row>
+                <td class="px-5 sm:px-6 py-3.5 font-semibold">Ayesha Rahman</td><td class="px-4 py-3.5 font-mono-num text-neutral-400 text-xs">BD-EP-041729</td><td class="px-4 py-3.5 text-neutral-400">Dhaka</td>
+                <td class="px-4 py-3.5 status-cell"><span class="text-xs font-bold bg-neutral-700/60 text-neutral-300 px-2.5 py-1 rounded-full">Pending Review</span></td>
+                <td class="px-4 py-3.5 text-right"><button onclick="approveClearance(this)" class="approve-btn bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-colors">Approve</button></td>
+              </tr>
+              <tr class="border-b border-neutral-800/60 hover:bg-neutral-800/30 transition-colors" data-row>
+                <td class="px-5 sm:px-6 py-3.5 font-semibold">Mahmudul Hasan</td><td class="px-4 py-3.5 font-mono-num text-neutral-400 text-xs">BD-EP-041730</td><td class="px-4 py-3.5 text-neutral-400">Cumilla</td>
+                <td class="px-4 py-3.5 status-cell"><span class="text-xs font-bold bg-neutral-700/60 text-neutral-300 px-2.5 py-1 rounded-full">Pending Review</span></td>
+                <td class="px-4 py-3.5 text-right"><button onclick="approveClearance(this)" class="approve-btn bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-colors">Approve</button></td>
+              </tr>
+              <tr class="border-b border-neutral-800/60 hover:bg-neutral-800/30 transition-colors" data-row>
+                <td class="px-5 sm:px-6 py-3.5 font-semibold">Farzana Akter</td><td class="px-4 py-3.5 font-mono-num text-neutral-400 text-xs">BD-EP-041731</td><td class="px-4 py-3.5 text-neutral-400">Bogura</td>
+                <td class="px-4 py-3.5 status-cell"><span class="text-xs font-bold bg-emerald-500/15 text-emerald-400 px-2.5 py-1 rounded-full">Approved &amp; Digitally Signed</span></td>
+                <td class="px-4 py-3.5 text-right"><button disabled class="bg-neutral-800 text-neutral-500 text-xs font-bold px-3 py-1.5 rounded-lg cursor-not-allowed">Approved</button></td>
+              </tr>
+              <tr class="hover:bg-neutral-800/30 transition-colors" data-row>
+                <td class="px-5 sm:px-6 py-3.5 font-semibold">Rakibul Islam</td><td class="px-4 py-3.5 font-mono-num text-neutral-400 text-xs">BD-EP-041732</td><td class="px-4 py-3.5 text-neutral-400">Khulna</td>
+                <td class="px-4 py-3.5 status-cell"><span class="text-xs font-bold bg-neutral-700/60 text-neutral-300 px-2.5 py-1 rounded-full">Pending Review</span></td>
+                <td class="px-4 py-3.5 text-right"><button onclick="approveClearance(this)" class="approve-btn bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-colors">Approve</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-neutral-900/80 backdrop-blur border border-neutral-800 rounded-2xl overflow-hidden flex flex-col">
+        <div class="px-5 sm:px-6 py-4 border-b border-neutral-800 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center shrink-0"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></div>
+            <div><h2 class="font-bold text-sm">Airport E-Gate Verification Log</h2><p class="text-xs text-neutral-500 mt-0.5">Hazrat Shahjalal Intl. Airport · T1</p></div>
+          </div>
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+        </div>
+        <div class="overflow-x-auto max-h-[340px] overflow-y-auto">
+          <table class="w-full text-sm">
+            <thead class="sticky top-0 bg-neutral-900"><tr class="text-left text-xs text-neutral-500 border-b border-neutral-800"><th class="px-5 sm:px-6 py-3 font-semibold">Time</th><th class="px-4 py-3 font-semibold">Passenger</th><th class="px-4 py-3 font-semibold">Passport No.</th><th class="px-4 py-3 font-semibold">Gate</th><th class="px-4 py-3 font-semibold">Status</th></tr></thead>
+            <tbody id="egate-log"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+
+<script>
+/* ============ CITIZEN SUB-VIEW ROUTER ============ */
+function showView(name, scrollToId) {
+  document.querySelectorAll('#citizen-mode .view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  if (scrollToId) {
+    setTimeout(() => {
+      const el = document.getElementById(scrollToId);
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    }, 50);
+  } else {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+function scrollToTracker() { document.getElementById('tracker-section').scrollIntoView({ behavior: 'smooth' }); }
+
+/* ============ MODE TOGGLE ============ */
+let currentMode = 'citizen';
+let egateInterval = null;
+
+function switchMode() {
+  currentMode = currentMode === 'citizen' ? 'admin' : 'citizen';
+  const citizenEl = document.getElementById('citizen-mode');
+  const adminEl = document.getElementById('admin-mode');
+  const thumb = document.getElementById('mode-thumb');
+  const labelCitizen = document.getElementById('label-citizen');
+  const labelAdmin = document.getElementById('label-admin');
+
+  if (currentMode === 'admin') {
+    citizenEl.classList.add('hidden');
+    adminEl.classList.remove('hidden');
+    document.body.classList.add('bg-neutral-950');
+    thumb.style.transform = 'translateX(106px)';
+    labelCitizen.classList.remove('text-white'); labelCitizen.classList.add('text-neutral-500');
+    labelAdmin.classList.remove('text-neutral-500'); labelAdmin.classList.add('text-white');
+    startEgateSimulation();
+  } else {
+    adminEl.classList.add('hidden');
+    citizenEl.classList.remove('hidden');
+    document.body.classList.remove('bg-neutral-950');
+    thumb.style.transform = 'translateX(0)';
+    labelAdmin.classList.remove('text-white'); labelAdmin.classList.add('text-neutral-500');
+    labelCitizen.classList.remove('text-neutral-500'); labelCitizen.classList.add('text-white');
+    stopEgateSimulation();
+    showView('home');
+  }
+}
+
+/* ============ APPLICATION STEPPER ============ */
+let currentStep = 1;
+function goToStep(n) {
+  currentStep = n;
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelector('[data-panel="' + n + '"]').classList.add('active');
+
+  document.querySelectorAll('[data-stepper]').forEach(el => {
+    const step = parseInt(el.getAttribute('data-stepper'));
+    const dot = el.querySelector('.step-dot');
+    const label = el.querySelector('p');
+    if (step < n) {
+      dot.className = 'step-dot w-9 h-9 rounded-full bg-emerald-700 text-white flex items-center justify-center text-xs font-bold shadow-soft';
+      dot.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l4 4 10-10"/></svg>';
+      label.className = 'text-[11px] font-semibold text-neutral-700 mt-1.5 text-center';
+    } else if (step === n) {
+      dot.className = 'step-dot w-9 h-9 rounded-full bg-emerald-700 text-white flex items-center justify-center text-xs font-bold shadow-soft';
+      dot.textContent = step;
+      label.className = 'text-[11px] font-bold text-emerald-800 mt-1.5 text-center';
+    } else {
+      dot.className = 'step-dot w-9 h-9 rounded-full bg-neutral-200 text-neutral-500 flex items-center justify-center text-xs font-bold';
+      dot.textContent = step;
+      label.className = 'text-[11px] font-semibold text-neutral-400 mt-1.5 text-center';
+    }
+  });
+
+  document.querySelectorAll('[data-connector]').forEach(el => {
+    const idx = parseInt(el.getAttribute('data-connector'));
+    el.className = 'step-line h-0.5 flex-1 -mt-5 ' + (idx < n ? 'bg-emerald-600' : 'bg-neutral-200');
+  });
+
+  document.getElementById('apply-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function verifyNID() {
+  const spinner = document.getElementById('verify-spinner');
+  const btn = document.getElementById('verify-btn');
+  spinner.classList.remove('hidden'); btn.disabled = true;
+  setTimeout(() => {
+    spinner.classList.add('hidden');
+    document.getElementById('nid-result').classList.remove('hidden');
+    const next = document.getElementById('step1-next');
+    next.disabled = false;
+    next.className = 'sheen bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition-colors shadow-soft';
+  }, 900);
+}
+
+function updateSummary() {
+  const selected = document.querySelector('input[name="delivery"]:checked');
+  const price = parseInt(selected.value).toLocaleString('en-US');
+  document.getElementById('summary-label').textContent = selected.getAttribute('data-label') + ' — ' + selected.getAttribute('data-days');
+  document.getElementById('summary-price').textContent = '৳' + price;
+  document.getElementById('pay-amount').textContent = '৳' + price;
+
+  document.querySelectorAll('.delivery-card').forEach(card => {
+    const input = card.querySelector('input');
+    const title = card.querySelector('p:first-of-type');
+    const icon = card.querySelector('svg');
+    if (input.checked) {
+      card.className = 'delivery-card hover-lift cursor-pointer border-2 border-emerald-600 bg-gradient-to-br from-emerald-50 to-white rounded-xl p-4 relative shadow-soft';
+      title.className = 'text-xs font-bold text-emerald-800 uppercase tracking-wide mt-2.5';
+      icon.setAttribute('class', 'text-emerald-700');
+    } else {
+      card.className = 'delivery-card hover-lift cursor-pointer border-2 border-neutral-200 rounded-xl p-4 relative hover:border-neutral-300';
+      title.className = 'text-xs font-bold text-neutral-500 uppercase tracking-wide mt-2.5';
+      icon.setAttribute('class', 'text-neutral-400');
+    }
+  });
+}
+
+function buildDateGrid() {
+  const grid = document.getElementById('date-grid');
+  grid.innerHTML = '';
+  const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const today = new Date();
+  let count = 0, offset = 3, firstEnabledSet = false;
+
+  while (count < 14) {
+    const d = new Date(today);
+    d.setDate(today.getDate() + offset);
+    const dow = d.getDay();
+    const isWeekend = (dow === 5 || dow === 6);
+    const btn = document.createElement('button');
+    btn.className = 'datebtn border border-neutral-200 rounded-lg py-2 text-center hover:border-emerald-500 hover:shadow-soft transition-all';
+    btn.setAttribute('data-disabled', isWeekend ? 'true' : 'false');
+    btn.innerHTML = '<span class="block text-[10px] font-semibold text-neutral-400">' + dayNames[dow] + '</span>' +
+                     '<span class="block text-sm font-bold text-neutral-800">' + d.getDate() + '</span>';
+    btn.onclick = () => selectDate(btn, d);
+    if (!isWeekend && !firstEnabledSet) { firstEnabledSet = true; setTimeout(() => selectDate(btn, d), 0); }
+    grid.appendChild(btn);
+    offset++; count++;
+  }
+}
+
+let selectedAppointmentDate = null;
+function selectDate(btn, dateObj) {
+  document.querySelectorAll('.datebtn').forEach(b => b.classList.remove('bg-emerald-700','border-emerald-700'));
+  document.querySelectorAll('.datebtn span').forEach(s => s.classList.remove('text-white'));
+  btn.classList.add('bg-emerald-700','border-emerald-700');
+  btn.querySelectorAll('span').forEach(s => s.classList.add('text-white'));
+  selectedAppointmentDate = dateObj;
+  updateAppointmentSummary();
+}
+
+function updateAppointmentSummary() {
+  if (!selectedAppointmentDate) return;
+  const rpo = document.getElementById('rpo-select').value;
+  const time = document.getElementById('time-select').value;
+  const options = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' };
+  const dateStr = selectedAppointmentDate.toLocaleDateString('en-GB', options);
+  document.getElementById('appointment-text').textContent = rpo + ' · ' + dateStr + ' · ' + time;
+  document.getElementById('appointment-summary').classList.remove('hidden');
+}
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('rpo-select').addEventListener('change', updateAppointmentSummary);
+  document.getElementById('time-select').addEventListener('change', updateAppointmentSummary);
+});
+
+function selectPayMethod(method) {
+  ['bkash','nagad','echalan'].forEach(m => {
+    const tab = document.querySelector('[data-pay="' + m + '"]');
+    const field = document.getElementById('pay-fields-' + m);
+    const label = tab.querySelector('span:last-child');
+    if (m === method) {
+      tab.className = 'pay-tab hover-lift border-2 rounded-xl py-3 flex flex-col items-center gap-1 ' + (m==='bkash'?'border-pink-600 bg-pink-50':m==='nagad'?'border-orange-500 bg-orange-50':'border-emerald-700 bg-emerald-50');
+      label.className = 'text-xs font-bold ' + (m==='bkash'?'text-pink-700':m==='nagad'?'text-orange-600':'text-emerald-700');
+      field.classList.remove('hidden');
+    } else {
+      tab.className = 'pay-tab hover-lift border-2 border-neutral-200 rounded-xl py-3 flex flex-col items-center gap-1 hover:border-neutral-300';
+      label.className = 'text-xs font-bold text-neutral-500';
+      field.classList.add('hidden');
+    }
+  });
+}
+
+function completePayment() {
+  const spinner = document.getElementById('pay-spinner');
+  const btn = document.getElementById('pay-btn');
+  spinner.classList.remove('hidden'); btn.disabled = true;
+  setTimeout(() => {
+    document.getElementById('payment-form').classList.add('hidden');
+    document.getElementById('payment-success').classList.remove('hidden');
+    const trackingId = 'BD-EP-2026-' + Math.floor(100000 + Math.random() * 899999);
+    document.getElementById('tracking-id-display').textContent = trackingId;
+    document.getElementById('tracker-input').value = trackingId;
+  }, 1100);
+}
+
+function trackApplication() {
+  document.getElementById('tracker-result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+/* ============ CORRECTION FLOW ============ */
+function fetchCorrectionRecord() {
+  const spinner = document.getElementById('corr-spinner');
+  spinner.classList.remove('hidden');
+  document.getElementById('corr-fetch-btn').disabled = true;
+  setTimeout(() => {
+    spinner.classList.add('hidden');
+    document.getElementById('corr-record').classList.remove('hidden');
+    document.getElementById('corr-fields').classList.remove('hidden');
+  }, 800);
+}
+function attachCorrectionDocs() {
+  const list = document.getElementById('corr-doc-list');
+  const files = ['NID_copy.pdf','Affidavit_Notary.pdf'];
+  list.innerHTML = files.map(f =>
+    '<div class="flex items-center gap-2 text-sm bg-neutral-50 border border-neutral-200 rounded-lg px-3 py-2">' +
+    '<svg width="14" height="14" class="text-emerald-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12l4 4 10-10"/></svg>' +
+    '<span class="text-neutral-700 font-medium">' + f + '</span></div>'
+  ).join('');
+}
+function submitCorrection() {
+  document.getElementById('correction-form').classList.add('hidden');
+  document.getElementById('corr-success').classList.remove('hidden');
+  document.getElementById('corr-ref-id').textContent = 'BD-COR-2026-' + Math.floor(100000 + Math.random() * 899999);
+}
+
+/* ============ LOST / STOLEN FLOW ============ */
+function submitLostReport() {
+  document.getElementById('lost-form').classList.add('hidden');
+  document.getElementById('lost-success').classList.remove('hidden');
+  document.getElementById('lost-ref-id').textContent = 'BD-LOS-2026-' + Math.floor(100000 + Math.random() * 899999);
+}
+
+/* ============ HELPLINE: FAQ + CHAT ============ */
+function toggleFaq(btn) {
+  const item = btn.closest('.faq-item');
+  const isOpen = item.getAttribute('data-open') === 'true';
+  item.setAttribute('data-open', isOpen ? 'false' : 'true');
+}
+function toggleChat() {
+  document.getElementById('chat-widget').classList.toggle('hidden');
+}
+
+/* ============ ADMIN: POLICE CLEARANCE APPROVAL ============ */
+function approveClearance(btn) {
+  const row = btn.closest('tr');
+  const statusCell = row.querySelector('.status-cell');
+  statusCell.innerHTML = '<span class="text-xs font-bold bg-emerald-500/15 text-emerald-400 px-2.5 py-1 rounded-full inline-flex items-center gap-1">' +
+    '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4"><path d="M5 12l4 4 10-10"/></svg>Approved &amp; Digitally Signed</span>';
+  btn.outerHTML = '<button disabled class="bg-neutral-800 text-neutral-500 text-xs font-bold px-3 py-1.5 rounded-lg cursor-not-allowed">Approved</button>';
+}
+
+/* ============ ADMIN: E-GATE LIVE LOG SIMULATION ============ */
+const firstNames = ['Ayesha','Mahmudul','Farzana','Rakibul','Nusrat','Tanvir','Shirin','Imran','Kamrul','Sadia'];
+const lastInitials = ['R.','H.','A.','I.','K.','M.','S.','T.'];
+const gates = ['E-Gate 01','E-Gate 02','E-Gate 03','E-Gate 04'];
+
+function randomPassport() {
+  let s = 'BN';
+  for (let i = 0; i < 7; i++) s += Math.floor(Math.random()*10);
+  return s;
+}
+
+function addEgateRow() {
+  const tbody = document.getElementById('egate-log');
+  if (!tbody) return;
+  const now = new Date();
+  const time = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const name = firstNames[Math.floor(Math.random()*firstNames.length)] + ' ' + lastInitials[Math.floor(Math.random()*lastInitials.length)];
+  const gate = gates[Math.floor(Math.random()*gates.length)];
+  const flagged = Math.random() < 0.12;
+
+  const tr = document.createElement('tr');
+  tr.className = 'row-in border-b border-neutral-800/60 hover:bg-neutral-800/30 transition-colors';
+  tr.innerHTML =
+    '<td class="px-5 sm:px-6 py-3 font-mono-num text-xs text-neutral-400">' + time + '</td>' +
+    '<td class="px-4 py-3 font-semibold">' + name + '</td>' +
+    '<td class="px-4 py-3 font-mono-num text-xs text-neutral-400">' + randomPassport() + '</td>' +
+    '<td class="px-4 py-3 text-neutral-400">' + gate + '</td>' +
+    '<td class="px-4 py-3">' + (flagged
+      ? '<span class="text-xs font-bold bg-amber-500/15 text-amber-400 px-2.5 py-1 rounded-full">Flagged</span>'
+      : '<span class="text-xs font-bold bg-emerald-500/15 text-emerald-400 px-2.5 py-1 rounded-full">Verified</span>') + '</td>';
+
+  tbody.prepend(tr);
+  while (tbody.children.length > 8) tbody.removeChild(tbody.lastChild);
+}
+
+function startEgateSimulation() {
+  const tbody = document.getElementById('egate-log');
+  tbody.innerHTML = '';
+  for (let i = 0; i < 5; i++) addEgateRow();
+  egateInterval = setInterval(addEgateRow, 3200);
+}
+function stopEgateSimulation() {
+  if (egateInterval) clearInterval(egateInterval);
+  egateInterval = null;
+}
+
+/* ============ INIT ============ */
+buildDateGrid();
+</script>
+
+</body>
+</html>
